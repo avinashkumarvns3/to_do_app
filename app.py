@@ -15,6 +15,11 @@ class Task(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     completed_at = db.Column(db.DateTime, nullable=True)
 
+# create tables if not exist (safe to run on startup)
+with app.app_context():
+    db.create_all()
+
+
 # Home page
 @app.route("/")
 def index():
@@ -81,6 +86,20 @@ def report():
                            completed=completed,
                            pending=pending,
                            today=today)
+
+	import os
+
+	# DB config: use Railway/Postgres if set, otherwise local sqlite for dev
+	DATABASE_URL = os.environ.get("DATABASE_URL")
+	if DATABASE_URL:
+        # SQLAlchemy expects postgresql:// not postgres:// for some drivers
+    	DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    	app.config['SQLALCHEMY_DATABASE_URI'] = DATABASE_URL
+	else:
+    	app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///tasks.db'
+
+	app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000, debug=True)
